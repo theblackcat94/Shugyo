@@ -1,0 +1,394 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String              @id @default(cuid())
+  email               String              @unique
+  name                String
+  passwordHash        String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  activities          Activity[]
+  activitySources     ActivitySource[]
+  plans               AiPlan[]
+  quotes              AiQuote[]
+  canonicalActivities CanonicalActivity[]
+  connectedAccounts   ConnectedAccount[]
+  friendsReceived     Friendship[]        @relation("FriendReceiver")
+  friendsSent         Friendship[]        @relation("FriendRequester")
+  garminConnections   GarminConnection[]
+  goals               Goal[]
+  meals               Meal[]
+  misogi              MisogiChallenge?
+  privacy             PrivacySetting?
+  profile             Profile?
+  routines            RoutineConstraint[]
+  dailyPractices      DailyPractice[]
+  lockedTimeBlocks    LockedTimeBlock[]
+  sleepRecords        SleepRecord[]
+  syncJobs            SyncJob[]
+  webhookEvents       WebhookEvent[]
+  dailyPathNotes      DailyPathNote[]
+}
+
+model Profile {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  dateOfBirth     DateTime?
+  sex             String?
+  heightCm        Int?
+  weightKg        Float?
+  preferredUnits  String    @default("metric")
+  timezone        String    @default("Australia/Brisbane")
+  lifeExpectancy  Int       @default(85)
+  trainingPersona    String    @default("disciplined")
+  encryptedOpenAiKey String?
+  currentTraining    String?
+  trainingExperience String?
+  weeklyAvailability String?
+  injuries           String?
+  sleepContext       String?
+  nutritionContext   String?
+  workLifeContext    String?
+  values             String?
+  structuredContext  String?
+  zone2CeilingBpm    Int?
+  thresholdHrBpm     Int?
+  maxHrBpm           Int?
+  thresholdPaceSecPerKm Int?
+  createdAt          DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PrivacySetting {
+  id              String  @id @default(cuid())
+  userId          String  @unique(map: "sqlite_autoindex_PrivacySetting_2")
+  shareSleep      Boolean @default(true)
+  shareActivities Boolean @default(true)
+  shareNutrition  Boolean @default(false)
+  shareGoals      Boolean @default(true)
+  shareMisogi     Boolean @default(true)
+  shareLifeDays   Boolean @default(false)
+  user            User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  receiver    User     @relation("FriendReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  requester   User     @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId], map: "sqlite_autoindex_Friendship_2")
+}
+
+model SleepRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  date          DateTime
+  durationHours Float
+  deepHours     Float
+  remHours      Float
+  awakeMinutes  Int
+  restingHr     Int?
+  hrvMs         Int?
+  bodyBattery   Int?
+  source        String   @default("manual")
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id             String   @id @default(cuid())
+  userId         String
+  sport          String
+  title          String
+  startedAt      DateTime
+  durationMin    Int
+  intensity      String
+  loadScore      Int
+  distanceKm     Float?
+  source         String   @default("manual")
+  garminActivity String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Meal {
+  id        String   @id @default(cuid())
+  userId    String
+  eatenAt   DateTime
+  name      String
+  calories  Int
+  proteinG  Int
+  carbsG    Int
+  fatG      Int
+  source    String   @default("manual")
+  notes     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Goal {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  target      String
+  deadline    DateTime
+  priority    Int      @default(2)
+  status      String   @default("ACTIVE")
+  constraints String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RoutineConstraint {
+  id          String  @id @default(cuid())
+  userId      String
+  label       String
+  dayOfWeek   Int
+  sport       String
+  intensity   String
+  startTime   String?
+  avoidBefore Boolean @default(false)
+  notes       String?
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyPractice {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  scheduleType String   @default("daily")
+  scheduleDays String?
+  timesPerWeek Int?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LockedTimeBlock {
+  id         String   @id @default(cuid())
+  userId     String
+  label      String
+  sport      String
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
+  notes      String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek])
+}
+
+model MisogiChallenge {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  year      Int
+  title     String
+  why       String
+  deadline  DateTime
+  readiness Int      @default(50)
+  progress  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AiPlan {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String
+  weekStart DateTime
+  status    String           @default("DRAFT")
+  prompt    String
+  content   String
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revisions AiPlanRevision[]
+}
+
+model AiPlanRevision {
+  id        String   @id @default(cuid())
+  planId    String
+  prompt    String
+  content   String
+  createdAt DateTime @default(now())
+  plan      AiPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+}
+
+model AiQuote {
+  id        String   @id @default(cuid())
+  userId    String
+  state     String
+  message   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyPathNote {
+  id               String   @id @default(cuid())
+  userId           String
+  date             DateTime
+  terrain          String   @default("steady")
+  todayPractice    String
+  why              String?
+  shifted          String?
+  weekSkeleton     String?
+  originalPractice String?
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model GarminConnection {
+  id          String    @id @default(cuid())
+  userId      String
+  providerUid String?
+  status      String    @default("mock")
+  accessToken String?
+  tokenSecret String?
+  lastSyncAt  DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ConnectedAccount {
+  id                     String           @id @default(cuid())
+  userId                 String
+  provider               String
+  providerUserId         String?
+  encryptedAccessToken   String?
+  encryptedRefreshToken  String?
+  expiresAt              DateTime?
+  scopes                 String?
+  status                 String           @default("connected")
+  lastSyncAt             DateTime?
+  historicalSyncTotal    Int?
+  historicalSyncImported Int              @default(0)
+  lastImportAt           DateTime?
+  connectionHealth       String           @default("ready")
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  activitySources        ActivitySource[]
+  user                   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  syncJobs               SyncJob[]
+
+  @@unique([userId, provider])
+  @@index([provider, providerUserId])
+}
+
+model CanonicalActivity {
+  id                  String           @id @default(cuid())
+  userId              String
+  externalId          String?
+  startTime           DateTime
+  endTime             DateTime?
+  sport               String
+  distanceMeters      Float?
+  durationSeconds     Int?
+  movingSeconds       Int?
+  elapsedSeconds      Int?
+  elevationGainMeters Float?
+  avgHr               Int?
+  maxHr               Int?
+  avgPower            Int?
+  avgCadence          Float?
+  calories            Int?
+  trainingLoad        Float?
+  gpsPolyline         String?
+  providerMetadata    String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  sources             ActivitySource[]
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startTime])
+}
+
+model ActivitySource {
+  id                  String             @id @default(cuid())
+  userId              String
+  connectedAccountId  String?
+  canonicalActivityId String?
+  provider            String
+  providerActivityId  String
+  providerHash        String
+  externalId          String?
+  startTime           DateTime
+  endTime             DateTime?
+  sport               String
+  distanceMeters      Float?
+  durationSeconds     Int?
+  movingSeconds       Int?
+  elapsedSeconds      Int?
+  elevationGainMeters Float?
+  avgHr               Int?
+  maxHr               Int?
+  avgPower            Int?
+  avgCadence          Float?
+  calories            Int?
+  trainingLoad        Float?
+  gpsPolyline         String?
+  rawJson             String
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  canonicalActivity   CanonicalActivity? @relation(fields: [canonicalActivityId], references: [id])
+  connectedAccount    ConnectedAccount?  @relation(fields: [connectedAccountId], references: [id])
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerActivityId])
+  @@index([userId, startTime])
+  @@index([canonicalActivityId])
+}
+
+model SyncJob {
+  id                 String            @id @default(cuid())
+  userId             String
+  connectedAccountId String?
+  provider           String
+  type               String
+  status             String            @default("queued")
+  total              Int?
+  imported           Int               @default(0)
+  error              String?
+  createdAt          DateTime          @default(now())
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  connectedAccount   ConnectedAccount? @relation(fields: [connectedAccountId], references: [id])
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  userId      String?
+  provider    String
+  eventId     String
+  payloadHash String
+  payload     String
+  status      String    @default("received")
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, eventId])
+}

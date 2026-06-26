@@ -1,0 +1,15 @@
+---
+description: Product philosophy and UX guidance from appcontext.md
+alwaysApply: true
+---
+
+# App Context
+
+Before writing code, changing copy, or answering product questions, read and apply [appcontext.md](../../appcontext.md).
+
+Key constraints:
+- Three horizons: Shugyo (daily practice), Kaizen (refinement), Misogi (annual challenge)
+- Feel like a lifelong training companion, not a productivity dashboard
+- Prefer: practice, discipline, reflection, journey, growth
+- Avoid: grind, streak obsession, guilt, artificial gamification (light character-building in onboarding is intentional)
+- Progress through symbolic visual journeys, not XP bars or points
